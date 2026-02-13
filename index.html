@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Scheme Asset & Scheme Works Job</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        body {
+            background: #f8f9fa;
+        }
+
+        #map {
+            height: 300px;
+            width: 100%;
+        }
+
+        .job-card {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container mt-4">
+        <div class="row g-4">
+
+
+
+            <!-- SCHEME WORKS JOB -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header fw-bold">
+                        Scheme Works Job
+                    </div>
+                    <div class="card-body">
+                        <form id="schemeWorksJobForm">
+
+                            <div class="mb-3">
+                                <label class="form-label">Asset Type</label>
+                                <select class="form-select" id="assetType" required>
+                                    <option value="">Select...</option>
+
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Category</label>
+                                <select class="form-select" id="category" required>
+                                    <option value="">Select...</option>
+
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Start Chainage</label>
+                                    <input type="number" class="form-control" id="startChainage">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">End Chainage</label>
+                                    <input type="number" class="form-control" id="endChainage">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-control" id="description" rows="3"></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-success">
+                                Add Scheme Works Job
+                            </button>
+
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <!-- SCHEME ASSET -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header fw-bold">
+                        Scheme Asset
+                    </div>
+                    <div class="card-body">
+                        <form id="schemeAssetForm">
+
+                            <div class="mb-3">
+                                <label class="form-label">Map (select location)</label>
+                                <div id="map"></div>
+                                <small class="text-muted">
+                                    Lat: <span id="lat">0</span> |
+                                    Lng: <span id="lng">0</span>
+                                </small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Scheme Asset Reference</label>
+                                <input type="text" class="form-control" id="assetReference" required>
+                            </div>
+
+                            <hr>
+
+                            <h6>Scheme Works Job (children)</h6>
+                            <div id="jobsContainer"></div>
+
+                            <button type="submit" class="btn btn-primary mt-3">
+                                Submit Scheme Asset
+                            </button>
+
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        let schemeWorksJobs = [];
+        let jobCounter = 0;
+
+        const initialCoordinates = [55.40778924063061, -1.6869284243968528];
+        // MAPA
+        const map = L.map('map').setView(initialCoordinates, 10);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        const marker = L.marker(initialCoordinates, {
+            draggable: true
+        }).addTo(map);
+
+        function updateLatLng(latlng) {
+            $('#lat').text(latlng.lat.toFixed(6));
+            $('#lng').text(latlng.lng.toFixed(6));
+        }
+
+        updateLatLng(marker.getLatLng());
+
+        marker.on('dragend', function () {
+            updateLatLng(marker.getLatLng());
+        });
+
+        // ADD SCHEME WORKS JOB
+        $('#schemeWorksJobForm').on('submit', function (e) {
+            e.preventDefault();
+
+            const jobId = jobCounter++;
+            console.log($('#assetType').attr('name'), $('#assetType').val());
+            const job = {
+                id: jobId,
+                assetType: $('#assetType').val(),
+                category: $('#category').val(),
+                startChainage: $('#startChainage').val(),
+                endChainage: $('#endChainage').val(),
+                description: $('#description').val()
+            };
+
+            schemeWorksJobs.push(job);
+
+            $('#jobsContainer').append(`
+        <div class="card job-card" data-id="${jobId}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <strong>${assetTypes[job.assetType]}</strong><br>
+                        <small>${categories[job.category]}</small><br>
+                        Chainage: ${job.startChainage} → ${job.endChainage}<br>
+                        ${job.description || ''}
+                    </div>
+                    <div>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger delete-job">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `);
+
+            this.reset();
+        });
+
+        $('#jobsContainer').on('click', '.delete-job', function () {
+            const card = $(this).closest('.job-card');
+            const jobId = card.data('id');
+
+            // Elimina del array
+            schemeWorksJobs = schemeWorksJobs.filter(j => j.id !== jobId);
+
+            // Elimina del DOM
+            card.remove();
+        });
+
+        // SUBMIT FINAL
+        $('#schemeAssetForm').on('submit', function (e) {
+            e.preventDefault();
+
+
+            const schemeWorksJobsPayloadArray = schemeWorksJobs.map(job => (
+                {
+                    "discriminator": "ItemCreateBulkWebRequestModel",
+                    "createRequest": {
+                        "designCode": "designs_lTPSchemeWorksJob_6954ecf608506ce37283ee02",
+                        "collection": "Live",
+                        "attributes": [
+                            {
+                                "attributeCode": "attributes_lTPSchemeWorksJobAssetType_6955013a3f78539c9603385a",
+                                "value": [
+                                    job.assetType
+                                ]
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSchemeWorksJobCategory_6955015a08506ce3728a3b38",
+                                "value": [
+                                    job.category
+                                ]
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSchemeWorksJobStartChainage_696f3beca378e476eeb88232",
+                                "value": job.startChainage
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSchemeWorksJobEndChainage_696f3bf85c2388262e39664a",
+                                "value": job.endChainage
+                            },
+                            {
+                                "attributeCode": "attributes_tasksDescription",
+                                "value": job.description
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSchemeWorksJobPosition_696f3d81bd2a7799d915520e",
+                                "value": null
+                            },
+                            {
+                                "attributeCode": "attributes_lTPOverlayOverlaySurfaceMaterial_69807077a25c39422a6c74c0",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPOverlayOverlayBinder_6980709e0d6085fed6ac27cd",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPOverlayOverlayBaseMaterial_698070ce7463e99a3054bb9e",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPInlayInlaySurfaceMaterial_698070fe0d6085fed6ac3c68",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPInlayInlayBinder_69807112270031873105eff8",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPInlayInlayBaseMaterial_69807123982edfef2611fcb4",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPInlayArisingsDisposal_698074bf96651c9eb32bb8fb",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPPatchingPatchingMaterial_6980750b96651c9eb32bd6a3",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPMicroSurfacingTreatmentType_69807549a25c39422a6dbfbf",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPRetexturingRetexturingMethod_6980756edb6ba8a46c65146a",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPRetexturingReasonForRetexturing_6980758e0d6085fed6ad80ac",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPKerbKerbType_698075c12700318731073e32",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPKerbKerbMaterial_698075d4db6ba8a46c653024",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPKerbKerbFoundationType_698075e7db6ba8a46c653747",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPGullyGullyType_6980761396651c9eb32c3403",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPGullyOutletPipeDiameter_6980762cdb6ba8a46c654eac",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPGullyCoverType_6980765a0d6085fed6adbe84",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSignSignType_6980767da25c39422a6e2e4f",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSignSignMountingMethod_6980768df109a1a89ff07ac7",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSignSignIlluminationType_698076a70d6085fed6adcd4f",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSignPostDiameter_698076c4db6ba8a46c65826f",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPSignSignCondition_698076d7370eb555c53b31e1",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPRoadMarkingRoadMarkingType_69807731270031873107a436",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPRoadMarkingMaterial_6980774d270031873107b530",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPLongitudinalRoadMarkingClassOfLine_69807792723ffa2501fc7b88",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPLongitudinalRoadMarkingRoadMarkingMaterial_698077aef109a1a89ff0c7f4",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPLongitudinalRoadMarkingLineType_698077c23c7c463b54d0adda",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPLongitudinalRoadMarkingLineColour_698077db3c7c463b54d0b720",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPIronworksTypeOfIronwork_69807812f109a1a89ff0edb0",
+                                "value": []
+                            },
+                            {
+                                "attributeCode": "attributes_lTPIronworksWorksRequired_69807826db6ba8a46c65e45c",
+                                "value": []
+                            }
+                        ],
+                        "parents": {
+                            "attributes_tasksAssignableTasks": [
+                                "6448dcbca771cc767836ae60"
+                            ]
+                        }
+                    }
+                }
+
+
+
+            ));
+            const schemeAssetPayload = [{
+                "discriminator": "ItemCreateBulkWebRequestModel",
+                "createRequest": {
+                    "designCode": "designs_lTPSchemeAsset_695b8635061bcc4c2bcde75d",
+                    "collection": "Live",
+                    "attributes": [
+                        {
+                            "attributeCode": "attributes_lTPSchemeAssetReference_695f83980d3a20129ad747e2",
+                            "value": $('#assetReference').val()
+                        },
+                        {
+                            "attributeCode": "attributes_tasksAssignableTasks",
+                            "value": []
+                        },
+                        {
+                            "attributeCode": "attributes_itemsGeometry",
+                            "value": {
+                                "type": "Point",
+                                "coordinates": [
+                                    marker.getLatLng().lng,
+                                    marker.getLatLng().lat
+                                ]
+                            }
+                        }
+                    ],
+                    "parents": {}
+                },
+                "itemId": "6448dcbca771cc767836ae60"
+            }]
+
+            const requests = [...schemeAssetPayload, ...schemeWorksJobsPayloadArray];
+            const payload = {
+                requests: requests
+            };
+
+
+
+            const url = 'https://c1am.vercel.app/api/post-scheme';
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+
+            $.ajax({
+                url: url,
+                method: 'POST',
+                headers: headers,
+                data: JSON.stringify(payload),
+                success: function (response) {
+                    console.log('API Response:', response);
+                    alert('Scheme Asset and Scheme Works Jobs successfully sent to API!');
+                },
+                error: function (xhr, status, error) {
+                    console.error('API Error:', error);
+                    alert('Error sending data to API. Check console for details.');
+                }
+
+            });
+        });
+
+        const assetTypes = {
+            "6954ed4e08506ce372840797": "Overlay",
+            "6954ed58061bcc4c2b12215a": "Inlay",
+            "6954ed64061bcc4c2b1227eb": "Patching",
+            "6954ed7008506ce3728413de": "Micro Surfacing",
+            "6954ed814e3816525cabf314": "Retexturing",
+            "6954ed9008506ce37284203c": "New Kerb Installation",
+            "6954ed99d84fb32340e5303d": "New Gully Installation",
+            "6954eda5c14b848590c1bc89": "Sign",
+            "6954edc3d84fb32340e537ca": "Transverse Road Marking",
+            "6954edd608506ce3728432b4": "Longitudinal Road Marking",
+            "6954ede24e3816525cac029b": "Planing",
+            "6954edefc605e65a0f5a1ce7": "Ironworks"
+        };
+
+        const assetTypeOptions = Object.entries(assetTypes).map(([id, name]) => {
+            return { id, name };
+        });
+
+        const assetTypeSelect = $('#assetType');
+        assetTypeOptions.forEach(option => {
+            assetTypeSelect.append(new Option(option.name, option.id));
+        });
+
+
+        const categories = {
+            "6954ee29c605e65a0f5a2f1a": "Surfacing Works",
+            "6954ee3b3f78539c96fde801": "Kerb Edging Works",
+            "6954ee4708506ce3728455b8": "Drainage Works",
+            "6954ee553f78539c96fdf211": "Traffic Management",
+            "6954ee854e3816525cac207f": "Structural Works"
+        };
+
+        const categoryOptions = Object.entries(categories).map(([id, name]) => {
+            return { id, name };
+        });
+
+        const categorySelect = $('#category');
+        categoryOptions.forEach(option => {
+            categorySelect.append(new Option(option.name, option.id));
+        });
+
+    </script>
+
+</body>
+
+</html>
